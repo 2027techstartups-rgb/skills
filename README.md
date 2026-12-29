@@ -1,5 +1,6 @@
 # Scrapfly Skills
 
+
 Agent skills for web scraping, extraction, screenshots, crawling, browser
 automation, the [`scrapfly` CLI](https://github.com/scrapfly/scrapfly-cli),
 and the Scrapfly MCP toolset.
