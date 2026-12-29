@@ -376,6 +376,7 @@ Always pass the workbook path to the scripts explicitly; don't rely on a script'
    python -I "<this skill's folder>/scripts/save_to_excel.py" results.csv "<workbook path>"
    ```
 
+
    - **Rows are added, never replaced wholesale.** Existing rows in the `Target Agencies` sheet are kept, and a row with the same `Full name` + `Agency` is updated in place.
    - It sorts by confidence, colour-codes the `Confidence` column, makes links clickable, and keeps a `Notes` sheet that explains the columns.
    - If it says it can't write the file, ask the user to close it in Excel and run it again.
