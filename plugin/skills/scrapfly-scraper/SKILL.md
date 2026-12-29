@@ -326,3 +326,58 @@ except ScrapflyError as e:
 - Use `format="markdown"` for clean content accessible for LLMs
 - Use `session` parameter to maintain state across multiple requests
 - The `concurrent_scrape` method handles rate limiting automatically
+
+## Finding LinkedIn URLs (no LinkedIn account needed)
+
+Never open, log in to or scrape linkedin.com, not even through Scrapfly. Find LinkedIn URLs in two steps instead, and only after the people have been found.
+
+**Step 1: the agency's own website.** Most agencies link their LinkedIn company page in the footer, and many link the founders' profiles on their About or Team page. Run `scripts/find_linkedin_links.py` on the results CSV (or on the workbook itself):
+
+```bash
+python -I "<this skill's folder>/scripts/find_linkedin_links.py" results.csv results_linkedin.csv
+python -I "<this skill's folder>/scripts/find_linkedin_links.py" "<workbook path>" results_linkedin.csv
+```
+
+- It only checks rows where `LinkedIn profile` or `Agency LinkedIn` is `Not found`, and it never overwrites a filled cell.
+- It scrapes the home page plus up to 3 About/Team pages per site (`--max-pages N` changes this).
+- A cell is filled only when exactly one link matches: the profile URL contains the person's first and last name, or the full name sits right next to the link. Multiple matches are reported and left empty.
+- Each filled row gets a note in `Source`, such as `LinkedIn profile linked from https://agency.com/team`.
+- Sites listed as blocked can be retried with `--unblocker`; JavaScript-only sites with `--render-js`. Both cost more credits.
+
+**Step 2: search results, for the rows still missing.** For each remaining person, run a web search, in parallel:
+
+- `site:linkedin.com/in "Full Name" "Agency"`; if nothing comes back, `"Full Name" "Agency" LinkedIn`
+- `site:linkedin.com/company "Agency"` for agencies still missing a company page
+
+Use a URL only if it appears in the results and the result title or snippet shows the same full name **and** the same agency as the current employer. If the snippet shows a different employer, or several people match, write `Not found`. Add `LinkedIn profile from search result` to `Source`.
+
+Then save the CSV with `save_to_excel.py` as below. Rows with the same `Full name` + `Agency` are updated in place.
+
+## Saving extracted data to Excel
+
+Always save the data you extract to an Excel workbook, the **workbook path**:
+
+- the path the user gives, if they name one;
+- otherwise `target agencies.xlsx` in the current working folder (the project Claude is running in). It is created on the first save.
+
+Always pass the workbook path to the scripts explicitly; don't rely on a script's built-in default.
+
+1. Collect the results in a CSV with exactly these columns, one row per person (or per agency when no leader was found):
+
+   `Full name, Job title, Agency, Country, Website, LinkedIn profile, Agency LinkedIn, Type, Verification, Source, Confidence, Date checked`
+
+   - `Confidence` is one of `High`, `Medium`, `Low`, `Not confirmed`.
+   - Write `Not found` for anything you couldn't find. Never guess names, titles or URLs.
+   - `Date checked` uses `YYYY-MM-DD`.
+
+2. Run the save script, `scripts/save_to_excel.py` in this skill's folder:
+
+   ```bash
+   python -I "<this skill's folder>/scripts/save_to_excel.py" results.csv "<workbook path>"
+   ```
+
+   - **Rows are added, never replaced wholesale.** Existing rows in the `Target Agencies` sheet are kept, and a row with the same `Full name` + `Agency` is updated in place.
+   - It sorts by confidence, colour-codes the `Confidence` column, makes links clickable, and keeps a `Notes` sheet that explains the columns.
+   - If it says it can't write the file, ask the user to close it in Excel and run it again.
+
+3. Tell the user how many rows were new and how many were updated, and give the file path.
